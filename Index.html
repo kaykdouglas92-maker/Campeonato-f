@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campeonato Free Fire - Gerenciador</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    min-height: 100vh;
+    color: #fff;
+    padding: 15px;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(0,0,0,0.3);
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 0 20px rgba(255,102,0,0.3);
+}
+
+header h1 {
+    text-align: center;
+    color: #ff6600;
+    margin-bottom: 6px;
+    font-size: 2rem;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+}
+
+.status-salvamento {
+    text-align: center;
+    font-size: 0.8rem;
+    color: #9aa5b1;
+    margin-bottom: 20px;
+    min-height: 18px;
+    transition: opacity 0.3s;
+}
+
+.status-salvamento.salvando { color: #ffcc00; }
+.status-salvamento.salvo { color: #4ade80; }
+.status-salvamento.erro { color: #f87171; }
+
+.menu {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.aba-btn {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.aba-btn.ativo {
+    background: #ff6600;
+    box-shadow: 0 0 10px rgba(255,102,0,0.5);
+}
+
+.aba {
+    display: none;
+}
+
+.aba.conteudo-ativo {
+    display: block;
+}
+
+h2 {
+    color: #ffcc00;
+    margin-bottom: 20px;
+    border-bottom: 2px solid #ff6600;
+    padding-bottom: 8px;
+}
+
+.vazio {
+    text-align: center;
+    padding: 30px 10px;
+    color: #9aa5b1;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+}
+
+/* Ranking */
+.item-ranking {
+    background: rgba(255,255,255,0.08);
+    margin: 10px 0;
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.top1 { border: 3px solid #ffd700; background: rgba(255,215,0,0.15); }
+.top2 { border: 3px solid #c0c0c0; background: rgba(192,192,192,0.15); }
+.top3 { border: 3px solid #cd7f32; background: rgba(205,127,50,0.15); }
+
+.posicao {
+    font-size: 1.8rem;
+    font-weight: bold;
+    min-width: 50px;
+    text-align: center;
+}
+
+.dados { flex: 1; }
+.dados .nome { font-size: 1.15rem; font-weight: bold; }
+.dados .numero { color: #9aa5b1; font-size: 0.85rem; }
+.detalhes-stats {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    margin-top: 4px;
+}
+.pontos { font-size: 1.3rem; font-weight: bold; color: #ff6600; }
+
+.btn-excluir-ranking {
+    background: transparent;
+    color: #f87171;
+    padding: 6px 8px;
+    font-size: 1.1rem;
+    border-radius: 8px;
+}
+.btn-excluir-ranking:hover { background: rgba(248,113,113,0.15); }
+
+/* Jogadores */
+.form-jogador, .form-config {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+
+input {
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    flex: 1;
+    min-width: 180px;
+}
+
+.item-jogador {
+    background: rgba(255,255,255,0.08);
+    margin: 10px 0;
+    padding: 15px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.info-jogador { flex: 1; min-width: 140px; }
+.info-jogador .nome { font-weight: bold; font-size: 1.1rem; }
+.info-jogador .numero { color: #9aa5b1; font-size: 0.85rem; }
+
+.stats-controle {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.stat-grupo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,255,255,0.05);
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+.stat-pontos {
+    background: rgba(255,102,0,0.12);
+    border: 1px solid rgba(255,102,0,0.4);
+}
+.stat-pontos .rotulo { color: #ffb066; }
+
+.stat-grupo .rotulo { font-size: 0.7rem; color: #9aa5b1; text-transform: uppercase; }
+.stat-grupo .valor-linha { display: flex; align-items: center; gap: 6px; }
+.stat-grupo .valor { min-width: 20px; text-align: center; font-weight: bold; }
+
+.btn-stat {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    background: #2d4263;
+    color: #fff;
+    font-size: 1rem;
+    line-height: 1;
+}
+.btn-stat:hover { background: #3a5480; }
+
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Botões */
+button {
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 0.95rem;
+}
+
+.btn-primario { background: #ff6600; color: #fff; }
+.btn-primario:hover { background: #e55a00; }
+.btn-secundario { background: #2d4263; color: #fff; }
+.btn-secundario:hover { background: #3a5480; }
+.btn-vermelho { background: #dc2626; color: #fff; }
+.btn-vermelho:hover { background: #b91c1c; }
+.btn-azul { background: #2563eb; color: #fff; }
+
+.campo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 10px 0;
+    width: 100%;
+}
+
+.campo label { min-width: 220px; }
+
+.dica-config {
+    font-size: 0.85rem;
+    color: #9aa5b1;
+    margin: 4px 0 12px;
+    width: 100%;
+}
+
+.botoes-acao { margin-top: 20px; }
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+}
+.modal-overlay[hidden] { display: none; }
+
+.modal-caixa {
+    background: #16213e;
+    border: 1px solid rgba(255,102,0,0.4);
+    border-radius: 12px;
+    padding: 22px;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.modal-caixa p {
+    margin-bottom: 18px;
+    line-height: 1.4;
+    font-size: 1rem;
+}
+
+.modal-botoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+@media (max-width: 600px) {
+    .item-ranking, .item-jogador { flex-direction: column; align-items: flex-start; }
+    .posicao { align-self: center; }
+    .campo { flex-direction: column; align-items: flex-start; }
+    .campo label { min-width: unset; }
+}
+</style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏆 CAMPEONATO FREE FIRE</h1>
+        </header>
+        <div id="status-salvamento" class="status-salvamento"></div>
+
+        <nav class="menu">
+            <button class="aba-btn ativo" data-aba="ranking">Ranking</button>
+            <button class="aba-btn" data-aba="jogadores">Jogadores</button>
+            <button class="aba-btn" data-aba="configuracoes">Pontuação</button>
+        </nav>
+
+        <section id="ranking" class="aba conteudo-ativo">
+            <h2>Classificação Geral</h2>
+            <div id="lista-ranking"></div>
+            <div class="botoes-acao">
+                <button id="redefinir-campeonato" class="btn-vermelho">Redefinir Campeonato</button>
+            </div>
+        </section>
+
+        <section id="jogadores" class="aba">
+            <h2>Gerenciar Jogadores</h2>
+            <div class="form-jogador">
+                <input type="text" id="nome-jogador" placeholder="Nome/Apelido do jogador">
+                <input type="number" id="numero-jogador" placeholder="Número do jogador" min="1">
+                <button id="adicionar-jogador" class="btn-primario">Adicionar Jogador</button>
+            </div>
+            <div id="lista-jogadores"></div>
+        </section>
+
+        <section id="configuracoes" class="aba">
+            <h2>Regras de Pontuação</h2>
+            <div class="form-config">
+                <div class="campo">
+                    <label>Pontos por Vitória:</label>
+                    <input type="number" id="ponto-vitoria" min="0" value="10">
+                </div>
+                <div class="campo">
+                    <label>Pontos por Derrota:</label>
+                    <input type="number" id="ponto-derrota" min="0" value="1">
+                </div>
+                <p class="dica-config">Pontos extras/bônus de cada jogador são ajustados diretamente na aba "Jogadores".</p>
+                <button id="salvar-config" class="btn-primario">Salvar Configurações</button>
+                <button id="redefinir-config" class="btn-secundario">Voltar ao Padrão</button>
+            </div>
+        </section>
+    </div>
+
+    <div id="modal-overlay" class="modal-overlay" hidden>
+        <div class="modal-caixa">
+            <p id="modal-texto"></p>
+            <div class="modal-botoes">
+                <button id="modal-cancelar" class="btn-secundario">Cancelar</button>
+                <button id="modal-confirmar" class="btn-vermelho">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+(function () {
+    const CHAVE_JOGADORES = 'ff-jogadores';
+    const CHAVE_CONFIG = 'ff-config';
+    const CONFIG_PADRAO = { vitoria: 10, derrota: 1 };
+
+    let jogadores = [];
+    let config = { ...CONFIG_PADRAO };
+
+    const elStatus = document.getElementById('status-salvamento');
+
+    // Modal de confirmação próprio do app (substitui o confirm() nativo,
+    // que pode ser bloqueado em alguns navegadores embutidos/apps).
+    const elModal = document.getElementById('modal-overlay');
+    const elModalTexto = document.getElementById('modal-texto');
+    const elModalCancelar = document.getElementById('modal-cancelar');
+    const elModalConfirmar = document.getElementById('modal-confirmar');
+
+    function confirmarAcao(mensagem) {
+        return new Promise((resolve) => {
+            elModalTexto.textContent = mensagem;
+            elModal.hidden = false;
+
+            function limpar(resultado) {
+                elModal.hidden = true;
+                elModalCancelar.removeEventListener('click', aoCancelar);
+                elModalConfirmar.removeEventListener('click', aoConfirmar);
+                resolve(resultado);
+            }
+            function aoCancelar() { limpar(false); }
+            function aoConfirmar() { limpar(true); }
+
+            elModalCancelar.addEventListener('click', aoCancelar);
+            elModalConfirmar.addEventListener('click', aoConfirmar);
+        });
+    }
+
+    function mostrarStatus(texto, tipo, sumirDepois) {
+        elStatus.textContent = texto;
+        elStatus.className = 'status-salvamento' + (tipo ? ' ' + tipo : '');
+        if (sumirDepois) {
+            setTimeout(() => {
+                if (elStatus.textContent === texto) {
+                    elStatus.textContent = '';
+                    elStatus.className = 'status-salvamento';
+                }
+            }, 1800);
+        }
+    }
+
+    // Salvamento local no próprio navegador do aparelho (funciona offline,
+    // sem precisar de internet ou servidor — os dados ficam guardados neste
+    // navegador/dispositivo).
+    function temArmazenamentoLocal() {
+        try {
+            const teste = '__teste_ff__';
+            localStorage.setItem(teste, '1');
+            localStorage.removeItem(teste);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    const ARMAZENAMENTO_OK = temArmazenamentoLocal();
+
+    async function salvarJogadores() {
+        if (!ARMAZENAMENTO_OK) {
+            mostrarStatus('Armazenamento indisponível neste navegador.', 'erro', true);
+            return;
+        }
+        try {
+            mostrarStatus('Salvando...', 'salvando');
+            localStorage.setItem(CHAVE_JOGADORES, JSON.stringify(jogadores));
+            mostrarStatus('Salvo ✓', 'salvo', true);
+        } catch (e) {
+            console.error(e);
+            mostrarStatus('Erro ao salvar. Tente novamente.', 'erro', true);
+        }
+    }
+
+    async function salvarConfig() {
+        if (!ARMAZENAMENTO_OK) {
+            mostrarStatus('Armazenamento indisponível neste navegador.', 'erro', true);
+            return;
+        }
+        try {
+            mostrarStatus('Salvando...', 'salvando');
+            localStorage.setItem(CHAVE_CONFIG, JSON.stringify(config));
+            mostrarStatus('Configurações salvas ✓', 'salvo', true);
+        } catch (e) {
+            console.error(e);
+            mostrarStatus('Erro ao salvar. Tente novamente.', 'erro', true);
+        }
+    }
+
+    async function carregarDados() {
+        if (!ARMAZENAMENTO_OK) {
+            mostrarStatus('Este navegador não permite salvar dados (modo anônimo?). Os dados não serão mantidos ao fechar.', 'erro', false);
+        } else {
+            mostrarStatus('Carregando dados...', 'salvando');
+        }
+
+        try {
+            const brutoJogadores = localStorage.getItem(CHAVE_JOGADORES);
+            if (brutoJogadores) {
+                jogadores = JSON.parse(brutoJogadores);
+                // Migração: apps salvos antes desta versão tinham "eliminações"
+                // em vez de "pontos" — converte automaticamente para não perder dados.
+                jogadores = jogadores.map(j => {
+                    const migrado = { ...j };
+                    if (migrado.pontos === undefined) {
+                        migrado.pontos = migrado.eliminacoes || 0;
+                    }
+                    delete migrado.eliminacoes;
+                    return migrado;
+                });
+            }
+        } catch (e) {
+            jogadores = [];
+        }
+        try {
+            const brutoConfig = localStorage.getItem(CHAVE_CONFIG);
+            if (brutoConfig) {
+                config = JSON.parse(brutoConfig);
+            }
+        } catch (e) {
+            config = { ...CONFIG_PADRAO };
+        }
+
+        document.getElementById('ponto-vitoria').value = config.vitoria;
+        document.getElementById('ponto-derrota').value = config.derrota;
+
+        renderizarJogadores();
+        renderizarRanking();
+        if (ARMAZENAMENTO_OK) {
+            mostrarStatus('', '', false);
+        }
+    }
+
+    function calcularPontos(j) {
+        return (j.vitorias * config.vitoria) + (j.derrotas * config.derrota) + j.pontos;
+    }
+
+    function renderizarRanking() {
+        const lista = document.getElementById('lista-ranking');
+        if (jogadores.length === 0) {
+            lista.innerHTML = '<div class="vazio">Nenhum jogador cadastrado ainda. Adicione jogadores na aba "Jogadores".</div>';
+            return;
+        }
+        const ordenados = [...jogadores].sort((a, b) => calcularPontos(b) - calcularPontos(a));
+        lista.innerHTML = ordenados.map((j, i) => {
+            const posicao = i + 1;
+            const classeTop = posicao === 1 ? 'top1' : posicao === 2 ? 'top2' : posicao === 3 ? 'top3' : '';
+            const medalha = posicao === 1 ? '🥇' : posicao === 2 ? '🥈' : posicao === 3 ? '🥉' : posicao + 'º';
+            return `
+                <div class="item-ranking ${classeTop}">
+                    <div class="posicao">${medalha}</div>
+                    <div class="dados">
+                        <div class="nome">${escaparHtml(j.nome)}</div>
+                        <div class="numero">Nº ${j.numero}</div>
+                        <div class="detalhes-stats">🏆 ${j.vitorias} vitórias · ❌ ${j.derrotas} derrotas · ⭐ ${j.pontos} pts bônus</div>
+                    </div>
+                    <div class="pontos">${calcularPontos(j)} pts</div>
+                    <button class="btn-excluir-ranking" data-acao="remover" data-id="${j.id}" title="Excluir jogador" aria-label="Excluir jogador">🗑️</button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderizarJogadores() {
+        const lista = document.getElementById('lista-jogadores');
+        if (jogadores.length === 0) {
+            lista.innerHTML = '<div class="vazio">Nenhum jogador cadastrado. Use o formulário acima para adicionar.</div>';
+            return;
+        }
+        lista.innerHTML = jogadores.map(j => `
+            <div class="item-jogador" data-id="${j.id}">
+                <div class="info-jogador">
+                    <div class="nome">${escaparHtml(j.nome)}</div>
+                    <div class="numero">Nº ${j.numero}</div>
+                </div>
+                <div class="stats-controle">
+                    <div class="stat-grupo">
+                        <span class="rotulo">Vitórias</span>
+                        <div class="valor-linha">
+                            <button class="btn-stat" data-acao="dec" data-campo="vitorias" data-id="${j.id}">−</button>
+                            <span class="valor">${j.vitorias}</span>
+                            <button class="btn-stat" data-acao="inc" data-campo="vitorias" data-id="${j.id}">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-grupo">
+                        <span class="rotulo">Derrotas</span>
+                        <div class="valor-linha">
+                            <button class="btn-stat" data-acao="dec" data-campo="derrotas" data-id="${j.id}">−</button>
+                            <span class="valor">${j.derrotas}</span>
+                            <button class="btn-stat" data-acao="inc" data-campo="derrotas" data-id="${j.id}">+</button>
+                        </div>
+                    </div>
+                    <div class="stat-grupo stat-pontos">
+                        <span class="rotulo">Pontos</span>
+                        <div class="valor-linha">
+                            <button class="btn-stat" data-acao="dec" data-campo="pontos" data-id="${j.id}">−</button>
+                            <span class="valor">${j.pontos}</span>
+                            <button class="btn-stat" data-acao="inc" data-campo="pontos" data-id="${j.id}">+</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="acoes">
+                    <button class="btn-vermelho" data-acao="remover" data-id="${j.id}">🗑️ Excluir jogador</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function escaparHtml(texto) {
+        const div = document.createElement('div');
+        div.textContent = texto;
+        return div.innerHTML;
+    }
+
+    // Navegação entre abas
+    document.querySelectorAll('.aba-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.aba-btn').forEach(b => b.classList.remove('ativo'));
+            document.querySelectorAll('.aba').forEach(a => a.classList.remove('conteudo-ativo'));
+            btn.classList.add('ativo');
+            document.getElementById(btn.dataset.aba).classList.add('conteudo-ativo');
+        });
+    });
+
+    // Adicionar jogador
+    document.getElementById('adicionar-jogador').addEventListener('click', async () => {
+        const inputNome = document.getElementById('nome-jogador');
+        const inputNumero = document.getElementById('numero-jogador');
+        const nome = inputNome.value.trim();
+        const numero = inputNumero.value.trim();
+
+        if (!nome || !numero) {
+            mostrarStatus('Preencha nome e número do jogador.', 'erro', true);
+            return;
+        }
+
+        jogadores.push({
+            id: 'j_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            nome,
+            numero,
+            vitorias: 0,
+            derrotas: 0,
+            pontos: 0
+        });
+
+        inputNome.value = '';
+        inputNumero.value = '';
+
+        renderizarJogadores();
+        renderizarRanking();
+        await salvarJogadores();
+    });
+
+    async function excluirJogador(id) {
+        const jogador = jogadores.find(j => j.id === id);
+        if (!jogador) return;
+        const confirmado = await confirmarAcao(`Excluir o jogador "${jogador.nome}"? Essa ação não pode ser desfeita.`);
+        if (!confirmado) return;
+        jogadores = jogadores.filter(j => j.id !== id);
+        renderizarJogadores();
+        renderizarRanking();
+        await salvarJogadores();
+    }
+
+    // Ações na lista de jogadores (delegação de eventos)
+    document.getElementById('lista-jogadores').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const acao = btn.dataset.acao;
+
+        if (acao === 'remover') {
+            await excluirJogador(id);
+            return;
+        }
+
+        const jogador = jogadores.find(j => j.id === id);
+        if (!jogador) return;
+
+        if (acao === 'inc' || acao === 'dec') {
+            const campo = btn.dataset.campo;
+            const delta = acao === 'inc' ? 1 : -1;
+            const novoValor = jogador[campo] + delta;
+            jogador[campo] = campo === 'pontos' ? novoValor : Math.max(0, novoValor);
+        }
+
+        renderizarJogadores();
+        renderizarRanking();
+        await salvarJogadores();
+    });
+
+    // Excluir jogador direto pela aba Ranking
+    document.getElementById('lista-ranking').addEventListener('click', async (e) => {
+        const btn = e.target.closest('button[data-acao="remover"]');
+        if (!btn) return;
+        await excluirJogador(btn.dataset.id);
+    });
+
+    // Salvar configurações
+    document.getElementById('salvar-config').addEventListener('click', async () => {
+        config = {
+            vitoria: Number(document.getElementById('ponto-vitoria').value) || 0,
+            derrota: Number(document.getElementById('ponto-derrota').value) || 0
+        };
+        renderizarRanking();
+        await salvarConfig();
+    });
+
+    // Restaurar configuração padrão
+    document.getElementById('redefinir-config').addEventListener('click', async () => {
+        config = { ...CONFIG_PADRAO };
+        document.getElementById('ponto-vitoria').value = config.vitoria;
+        document.getElementById('ponto-derrota').value = config.derrota;
+        renderizarRanking();
+        await salvarConfig();
+    });
+
+    // Redefinir campeonato (zera estatísticas de todos os jogadores)
+    document.getElementById('redefinir-campeonato').addEventListener('click', async () => {
+        if (jogadores.length === 0) {
+            mostrarStatus('Não há jogadores para redefinir.', 'erro', true);
+            return;
+        }
+        const confirmado = await confirmarAcao('Isso vai zerar as vitórias, derrotas e pontos de todos os jogadores. Os jogadores cadastrados serão mantidos. Continuar?');
+        if (!confirmado) return;
+
+        jogadores = jogadores.map(j => ({ ...j, vitorias: 0, derrotas: 0, pontos: 0 }));
+        renderizarJogadores();
+        renderizarRanking();
+        await salvarJogadores();
+    });
+
+    // Carregamento automático ao abrir o app
+    carregarDados();
+})();
+</script>
+</body>
+</html>
